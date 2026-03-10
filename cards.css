@@ -1,0 +1,338 @@
+/* ============================================================
+   cards.css — Swipeable paper card styles
+   ============================================================
+   The card is the core UI element. It needs to:
+   - Feel like a physical card you're flicking
+   - Show enough info to decide in ~5 seconds
+   - Have clear action affordances
+   ============================================================ */
+
+/* ── Card stack container ───────────────────────────────────── */
+.card-stack {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  /* Cards are positioned absolutely within this container */
+  height: calc(100vh - var(--nav-height) - 80px);
+  min-height: 480px;
+}
+
+/* ── Individual card ────────────────────────────────────────── */
+.paper-card {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;   /* allow vertical scroll, intercept horizontal for swipe */
+  will-change: transform; /* GPU layer for smooth animation */
+  transition: box-shadow 0.2s var(--ease);
+  box-shadow: 0 4px 32px rgba(0,0,0,0.4);
+}
+
+.paper-card:active {
+  cursor: grabbing;
+}
+
+/* Stack depth effect: cards behind the top card are scaled down slightly */
+.paper-card.depth-1 {
+  transform: scale(0.96) translateY(12px);
+  z-index: 1;
+}
+.paper-card.depth-2 {
+  transform: scale(0.92) translateY(24px);
+  z-index: 0;
+}
+
+/* The top card is always at z-index 2 and full size */
+.paper-card.top {
+  z-index: 2;
+}
+
+/* ── Swipe animations ───────────────────────────────────────── */
+/* These classes are added by JS when a swipe threshold is crossed */
+
+.paper-card.swiping-right {
+  /* Save action — green tint */
+  box-shadow: 0 0 60px rgba(92, 184, 138, 0.25), 0 4px 32px rgba(0,0,0,0.4);
+}
+
+.paper-card.swiping-left {
+  /* Skip action — red tint */
+  box-shadow: 0 0 60px rgba(224, 96, 96, 0.2), 0 4px 32px rgba(0,0,0,0.4);
+}
+
+.paper-card.fly-right {
+  /* Card exits to the right (save) */
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease) !important;
+  transform: translateX(120%) rotate(20deg) !important;
+  opacity: 0;
+}
+
+.paper-card.fly-left {
+  /* Card exits to the left (skip) */
+  transition: transform 0.4s var(--ease), opacity 0.4s var(--ease) !important;
+  transform: translateX(-120%) rotate(-20deg) !important;
+  opacity: 0;
+}
+
+.paper-card.fly-up {
+  /* Card exits upward (expand / read) */
+  transition: transform 0.35s var(--ease), opacity 0.35s var(--ease) !important;
+  transform: translateY(-120%) scale(0.9) !important;
+  opacity: 0;
+}
+
+/* ── Swipe indicator overlays ───────────────────────────────── */
+/* These appear on top of the card when swiping to indicate the action */
+
+.swipe-indicator {
+  position: absolute;
+  top: var(--space-lg);
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.swipe-indicator.save-indicator {
+  left: var(--space-lg);
+  background: var(--green);
+  color: white;
+  transform: rotate(-8deg);
+}
+
+.swipe-indicator.skip-indicator {
+  right: var(--space-lg);
+  background: var(--red);
+  color: white;
+  transform: rotate(8deg);
+}
+
+/* ── Card header (topic + year) ─────────────────────────────── */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-md) 0;
+  flex-shrink: 0;
+}
+
+.card-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.source-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.card-year {
+  font-size: 0.75rem;
+  color: var(--cream-dim);
+  font-weight: 500;
+}
+
+/* ── Card topics strip ──────────────────────────────────────── */
+.card-topics {
+  display: flex;
+  gap: 6px;
+  padding: var(--space-sm) var(--space-md) 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.topic-chip {
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--cream-dim);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Card body ──────────────────────────────────────────────── */
+.card-body {
+  padding: var(--space-md);
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.card-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  line-height: 1.3;
+  color: var(--cream);
+  /* Clamp to 3 lines max */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-summary {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--cream-dim);
+  flex: 1;
+  /* Allow scrolling within the card body if text is long */
+  overflow-y: auto;
+  /* Hide scrollbar but keep scroll functionality */
+  scrollbar-width: none;
+}
+
+.card-summary::-webkit-scrollbar {
+  display: none;
+}
+
+.card-authors {
+  font-size: 0.8rem;
+  color: var(--cream-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* ── Card action buttons ────────────────────────────────────── */
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: var(--space-md);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cream-dim);
+  transition: all 0.2s var(--ease-bounce);
+}
+
+.action-btn:hover {
+  background: var(--surface-2);
+}
+
+.action-btn:active {
+  transform: scale(0.92);
+}
+
+.action-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.action-btn.skip {
+  color: var(--red);
+}
+
+.action-btn.expand {
+  color: var(--blue);
+}
+
+.action-btn.save {
+  color: var(--green);
+}
+
+/* ── Swipe hint (shown to new users) ───────────────────────── */
+.swipe-hint {
+  position: absolute;
+  bottom: calc(var(--nav-height) + 90px);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xl);
+  pointer-events: none;
+  opacity: 0.6;
+  font-size: 0.75rem;
+  color: var(--cream-dim);
+}
+
+.swipe-hint span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Feed wrapper ───────────────────────────────────────────── */
+#feed-view {
+  padding-top: var(--space-lg);
+}
+
+.feed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-md) var(--space-md);
+}
+
+.feed-logo {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  color: var(--cream);
+  letter-spacing: -0.02em;
+}
+
+.feed-logo span {
+  color: var(--accent);
+}
+
+.feed-profile-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream-dim);
+  transition: all 0.2s var(--ease);
+}
+
+.feed-profile-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}

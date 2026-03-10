@@ -1,0 +1,364 @@
+/* ============================================================
+   reader.css — In-app paper reader and AI assistant
+   ============================================================ */
+
+/* ── Reader page layout ─────────────────────────────────────── */
+#reader-view {
+  display: none;   /* toggled visible by JS when a card is expanded */
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#reader-view.visible {
+  display: block;
+  animation: slide-up 0.35s var(--ease) forwards;
+}
+
+@keyframes slide-up {
+  from { transform: translateY(48px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* ── Reader header / toolbar ────────────────────────────────── */
+.reader-toolbar {
+  position: sticky;
+  top: 0;
+  background: rgba(14, 14, 16, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--space-md);
+  z-index: 10;
+}
+
+.reader-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cream-dim);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.reader-back-btn:hover {
+  color: var(--cream);
+}
+
+.reader-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.reader-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--cream-dim);
+  transition: all 0.2s var(--ease);
+}
+
+.reader-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reader-action-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1500;
+}
+
+.reader-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ── Reader content area ────────────────────────────────────── */
+.reader-content {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-md);
+}
+
+.reader-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.reader-source-badge {
+  padding: 3px 12px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: #1a1500;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reader-year {
+  color: var(--cream-dim);
+  font-size: 0.875rem;
+}
+
+.reader-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  line-height: 1.2;
+  margin-bottom: var(--space-md);
+}
+
+.reader-authors {
+  color: var(--cream-dim);
+  font-size: 0.875rem;
+  margin-bottom: var(--space-lg);
+}
+
+.reader-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-xl);
+}
+
+/* Section labels inside reader */
+.reader-section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--space-sm);
+}
+
+/* AI summary block (the plain-language version) */
+.reader-summary-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-xl);
+}
+
+.reader-summary-block p {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--cream);
+}
+
+/* Original abstract */
+.reader-abstract {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: var(--cream-dim);
+  margin-bottom: var(--space-xl);
+}
+
+/* External links section */
+.reader-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xl);
+}
+
+.reader-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--cream);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s var(--ease);
+  text-decoration: none;
+}
+
+.reader-link-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.reader-link-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ── AI Assistant panel ─────────────────────────────────────── */
+.ai-assistant {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-md);
+  padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom));
+  z-index: 60;
+  transition: transform 0.35s var(--ease);
+  transform: translateY(100%);   /* hidden by default */
+}
+
+.ai-assistant.open {
+  transform: translateY(0);
+}
+
+.ai-assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.ai-assistant-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--accent);
+}
+
+.ai-close-btn {
+  color: var(--cream-dim);
+  transition: color 0.2s;
+}
+
+.ai-close-btn:hover {
+  color: var(--cream);
+}
+
+/* The chat-like message area */
+.ai-messages {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: var(--space-md);
+  scrollbar-width: none;
+}
+
+.ai-messages::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-message {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-bottom: var(--space-sm);
+}
+
+.ai-message.user {
+  background: var(--surface-2);
+  color: var(--cream-dim);
+  border: 1px solid var(--border);
+}
+
+.ai-message.assistant {
+  background: rgba(232, 201, 122, 0.1);
+  border: 1px solid rgba(232, 201, 122, 0.2);
+  color: var(--cream);
+}
+
+/* Quick-question chips */
+.ai-quick-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-sm);
+}
+
+.quick-q-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--cream-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.quick-q-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Text input row */
+.ai-input-row {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-end;
+}
+
+.ai-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--cream);
+  resize: none;
+  max-height: 100px;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.ai-input::placeholder {
+  color: var(--cream-dim);
+}
+
+.ai-input:focus {
+  border-color: var(--accent);
+}
+
+.ai-send-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: #1a1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s var(--ease-bounce);
+  flex-shrink: 0;
+}
+
+.ai-send-btn:hover {
+  transform: scale(1.08);
+  background: #f0d48a;
+}
+
+.ai-send-btn:disabled {
+  opacity: 0.4;
+  transform: none;
+}

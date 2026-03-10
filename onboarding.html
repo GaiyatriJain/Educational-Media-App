@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<!--
+  onboarding.html — First-launch interest selection
+  ===================================================
+  Shown once when the user opens the app for the first time.
+  They pick topics → we seed the recommendation algorithm → redirect to feed.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Scholr — What are you into?</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* Page-specific styles for the onboarding flow */
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 0 var(--space-md);
+    }
+
+    .onboarding-header {
+      padding: 48px 0 var(--space-lg);
+      text-align: center;
+    }
+
+    .onboarding-logo {
+      font-family: var(--font-serif);
+      font-size: 2.2rem;
+      letter-spacing: -0.02em;
+      margin-bottom: var(--space-sm);
+    }
+
+    .onboarding-logo em {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .onboarding-subtitle {
+      color: var(--cream-dim);
+      font-size: 0.9375rem;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+
+    /* Category groups */
+    .categories {
+      flex: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+      padding-bottom: var(--space-xl);
+    }
+
+    .category-group {
+      margin-bottom: var(--space-lg);
+    }
+
+    .category-group-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: var(--space-sm);
+    }
+
+    .tag-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Bottom CTA bar */
+    .onboarding-footer {
+      position: sticky;
+      bottom: 0;
+      background: linear-gradient(to top, var(--bg) 70%, transparent);
+      padding: var(--space-lg) 0 32px;
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .selection-count {
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--cream-dim);
+      margin-bottom: var(--space-md);
+      transition: color 0.3s;
+    }
+
+    .selection-count.has-selection {
+      color: var(--accent);
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 1rem;
+      background: var(--accent);
+      color: #1a1500;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      transition: all 0.2s var(--ease-bounce);
+      cursor: pointer;
+      border: none;
+    }
+
+    .start-btn:hover {
+      background: #f0d48a;
+      transform: translateY(-2px);
+    }
+
+    .start-btn:disabled {
+      opacity: 0.3;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      z-index: 999;
+    }
+
+    .loading-overlay.visible {
+      display: flex;
+    }
+
+    .loading-overlay p {
+      color: var(--cream-dim);
+      font-size: 0.9375rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="onboarding-header">
+    <div class="onboarding-logo">Schl<em>r</em></div>
+    <p class="onboarding-subtitle">Pick a few topics you're curious about. We'll find papers worth reading.</p>
+  </div>
+
+  <!-- Topic selection grid -->
+  <div class="categories" id="categories">
+    <!-- Populated by JS below -->
+  </div>
+
+  <!-- Sticky footer with CTA -->
+  <div class="onboarding-footer">
+    <p class="selection-count" id="selection-count">Pick at least 1 topic to continue</p>
+    <button class="start-btn" id="start-btn" disabled>Start reading →</button>
+  </div>
+
+  <!-- Loading overlay (shown while fetching initial papers) -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <p>Finding your first papers…</p>
+  </div>
+
+  <script type="module">
+    import { API } from './js/api.js';
+
+    // ── Topic data ────────────────────────────────────────────────────────
+
+    // Grouped by broad domain for easier scanning
+    const TOPIC_GROUPS = [
+      {
+        label: 'Computer Science & AI',
+        topics: [
+          'machine learning', 'deep learning', 'natural language processing',
+          'computer vision', 'robotics', 'cybersecurity', 'algorithms',
+        ],
+      },
+      {
+        label: 'Life Sciences',
+        topics: [
+          'neuroscience', 'genetics', 'cancer biology', 'ecology',
+          'evolution', 'microbiology', 'immunology',
+        ],
+      },
+      {
+        label: 'Physical Sciences',
+        topics: [
+          'quantum physics', 'climate science', 'astrophysics',
+          'materials science', 'chemistry', 'mathematics',
+        ],
+      },
+      {
+        label: 'Social Sciences & Humanities',
+        topics: [
+          'psychology', 'economics', 'sociology', 'cognitive science',
+          'linguistics', 'political science', 'philosophy',
+        ],
+      },
+      {
+        label: 'Health & Medicine',
+        topics: [
+          'public health', 'psychiatry', 'epidemiology',
+          'pharmacology', 'nutrition', 'sleep science',
+        ],
+      },
+    ];
+
+    // ── State ─────────────────────────────────────────────────────────────
+    const selected = new Set();
+
+    // ── Render topic groups ───────────────────────────────────────────────
+    const container = document.getElementById('categories');
+
+    TOPIC_GROUPS.forEach(({ label, topics }) => {
+      const group = document.createElement('div');
+      group.className = 'category-group';
+      group.innerHTML = `<p class="category-group-label">${label}</p><div class="tag-grid"></div>`;
+      const grid = group.querySelector('.tag-grid');
+
+      topics.forEach(topic => {
+        const tag = document.createElement('button');
+        tag.className = 'tag';
+        tag.textContent = topic;
+        tag.addEventListener('click', () => toggleTopic(topic, tag));
+        grid.appendChild(tag);
+      });
+
+      container.appendChild(group);
+    });
+
+    // ── Toggle selection ──────────────────────────────────────────────────
+    function toggleTopic(topic, tagEl) {
+      if (selected.has(topic)) {
+        selected.delete(topic);
+        tagEl.classList.remove('selected');
+      } else {
+        selected.add(topic);
+        tagEl.classList.add('selected');
+      }
+      updateFooter();
+    }
+
+    function updateFooter() {
+      const count = selected.size;
+      const countEl = document.getElementById('selection-count');
+      const startBtn = document.getElementById('start-btn');
+
+      if (count === 0) {
+        countEl.textContent = 'Pick at least 1 topic to continue';
+        countEl.classList.remove('has-selection');
+        startBtn.disabled = true;
+      } else {
+        countEl.textContent = `${count} topic${count > 1 ? 's' : ''} selected`;
+        countEl.classList.add('has-selection');
+        startBtn.disabled = false;
+        startBtn.textContent = `Start reading →`;
+      }
+    }
+
+    // ── Submit ────────────────────────────────────────────────────────────
+    document.getElementById('start-btn').addEventListener('click', async () => {
+      if (!selected.size) return;
+
+      // Show loading overlay while fetching initial papers
+      document.getElementById('loading-overlay').classList.add('visible');
+
+      try {
+        await API.onboard([...selected]);
+        // Store flag so we don't show onboarding again
+        localStorage.setItem('scholr_onboarded', '1');
+        // Redirect to the main feed
+        window.location.href = 'index.html';
+      } catch (err) {
+        console.error('Onboarding failed:', err);
+        // Even if the backend is down, let user into the app (mock data)
+        localStorage.setItem('scholr_onboarded', '1');
+        window.location.href = 'index.html';
+      }
+    });
+
+    // ── Skip if already onboarded ─────────────────────────────────────────
+    if (localStorage.getItem('scholr_onboarded')) {
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>
